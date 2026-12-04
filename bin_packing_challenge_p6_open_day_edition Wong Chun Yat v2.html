@@ -1,0 +1,3556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bin Packing Challenge — P6 Open Day Edition</title>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS & RESET
+       Bright, high-contrast STEM arcade theme for 12-13 yr olds
+       ============================================================ */
+    :root {
+      --bg-page: #f1f5fb;
+      --bg-dots: #d7e2f1;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-tint: #eef4ff;
+      --border: #dce5f2;
+      --border-strong: #c2d1e6;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --primary-soft: #e0e7ff;
+      --teal: #0d9488;
+      --teal-soft: #ccfbf1;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --amber-soft: #fef3c7;
+      --rose: #f43f5e;
+      --rose-dark: #e11d48;
+      --rose-soft: #ffe4e6;
+
+      /* Python Terminal Palette */
+      --term-bg: #0f172a;
+      --term-header: #1e293b;
+      --term-border: #334155;
+      --term-text: #e2e8f0;
+      --py-kw: #c084fc;
+      --py-fn: #38bdf8;
+      --py-num: #fbbf24;
+      --py-str: #4ade80;
+      --py-var: #f8fafc;
+      --py-com: #64748b;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 22px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.16);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      background-image: radial-gradient(var(--bg-dots) 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* ============================================================
+       CONFETTI CANVAS OVERLAY
+       ============================================================ */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* ============================================================
+       APP SHELL & TOP HEADER
+       ============================================================ */
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 7px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-size: 1.02rem;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: var(--radius-pill);
+      margin-top: 2px;
+    }
+
+    /* HUD Stats Strip */
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 4px 12px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .hud-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-light);
+      font-weight: 800;
+    }
+
+    .hud-value {
+      font-variant-numeric: tabular-nums;
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    /* Prominent 2-Minute Countdown Timer */
+    .timer-pill {
+      background: linear-gradient(135deg, #eef2ff, #e0f2fe);
+      border: 2px solid #818cf8;
+      padding: 4px 14px;
+      min-width: 124px;
+      justify-content: center;
+      transition: background 0.25s, border-color 0.25s, transform 0.2s;
+    }
+
+    .timer-pill .hud-value {
+      font-size: 1.24rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .timer-pill.warn {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-color: var(--amber);
+      animation: pulseSoft 1s ease-in-out infinite;
+    }
+    .timer-pill.warn .hud-value { color: #b45309; }
+
+    .timer-pill.danger {
+      background: linear-gradient(135deg, #ffe4e6, #fecdd3);
+      border-color: var(--rose);
+      animation: pulseUrgent 0.65s ease-in-out infinite;
+    }
+    .timer-pill.danger .hud-value { color: var(--rose-dark); }
+
+    .streak-pill {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border-color: #fcd34d;
+      color: #b45309;
+    }
+
+    /* Topbar Utility Buttons */
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 11px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-tint);
+      border-color: #a5b4fc;
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: translateY(1px);
+    }
+
+    .icon-btn.active {
+      background: var(--term-bg);
+      border-color: var(--term-bg);
+      color: #38bdf8;
+    }
+
+    /* ============================================================
+       MAIN RESPONSIVE WORKSPACE (GAME BOARD + PYTHON CONSOLE)
+       ============================================================ */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 345px;
+      gap: 12px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .workspace.python-collapsed {
+      grid-template-columns: 1fr;
+    }
+
+    .workspace.python-collapsed .python-panel {
+      display: none;
+    }
+
+    .game-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* ============================================================
+       ROUND BANNER & SELECTION TIP
+       ============================================================ */
+    .round-strip {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 7px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .round-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .badge-round {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .badge-cap {
+      background: var(--teal-soft);
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+    }
+
+    .badge-mode {
+      background: #f3e8ff;
+      color: #7e22ce;
+      border: 1px solid #e9d5ff;
+    }
+
+    .helper-banner {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .helper-banner.selecting {
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      animation: popIn 0.2s ease;
+    }
+
+    /* ============================================================
+       INCOMING GOODS CONVEYOR PANEL
+       ============================================================ */
+    .conveyor-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px 11px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .code-chip {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 2px 8px;
+      border-radius: 7px;
+    }
+
+    .conveyor-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .stat-chip {
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .stat-chip strong {
+      color: var(--text-main);
+    }
+
+    .conveyor-belt {
+      min-height: 68px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .conveyor-belt.drag-over {
+      border-color: var(--primary);
+      background: #eef2ff;
+    }
+
+    .conveyor-stripes {
+      height: 6px;
+      margin-top: 7px;
+      border-radius: 99px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #cbd5e1 0px,
+        #cbd5e1 10px,
+        #e2e8f0 10px,
+        #e2e8f0 20px
+      );
+      opacity: 0.75;
+    }
+
+    .conveyor-empty {
+      width: 100%;
+      text-align: center;
+      padding: 8px;
+      font-weight: 800;
+      color: var(--emerald-dark);
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* ============================================================
+       TACTILE CARGO CRATES
+       ============================================================ */
+    .crate {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      border-radius: 12px;
+      color: #ffffff;
+      font-weight: 900;
+      cursor: grab;
+      user-select: none;
+      touch-action: manipulation;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      box-shadow:
+        0 4px 0 rgba(15, 23, 42, 0.22),
+        0 6px 12px rgba(15, 23, 42, 0.12),
+        inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s, filter 0.14s;
+      padding: 3px 8px;
+    }
+
+    /* Subtle crate shipping tape stripe */
+    .crate::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.32);
+      border-radius: 0 0 4px 4px;
+    }
+
+    .crate:hover {
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.04);
+    }
+
+    .crate:active {
+      cursor: grabbing;
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .crate.selected {
+      transform: translateY(-4px) scale(1.06);
+      outline: 3.5px solid #0f172a;
+      outline-offset: 2px;
+      box-shadow:
+        0 8px 18px rgba(79, 70, 229, 0.38),
+        inset 0 2px 0 rgba(255, 255, 255, 0.5);
+      z-index: 5;
+    }
+
+    .crate.dragging {
+      opacity: 0.45;
+      transform: scale(0.95);
+    }
+
+    .crate-weight {
+      font-size: 1.24rem;
+      line-height: 1;
+      text-shadow: 0 2px 3px rgba(15, 23, 42, 0.25);
+    }
+
+    .crate-unit {
+      font-size: 0.58rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      opacity: 0.9;
+      margin-top: 1px;
+    }
+
+    /* Conveyor Controls Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Chunky Game Buttons */
+    .game-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 13px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s, filter 0.15s, opacity 0.15s;
+      user-select: none;
+    }
+
+    .game-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    .game-btn:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    .game-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-sort {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff;
+      box-shadow: 0 3px 0 #3730a3, 0 6px 12px rgba(79, 70, 229, 0.25);
+    }
+
+    .btn-sort code {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: rgba(15, 23, 42, 0.26);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--text-main);
+      border: 2px solid var(--border-strong);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .btn-add-bin {
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #fff;
+      box-shadow: 0 3px 0 #0f766e, 0 6px 12px rgba(13, 148, 136, 0.22);
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-size: 0.94rem;
+      padding: 8px 20px;
+      min-height: 42px;
+      box-shadow: 0 4px 0 #047857, 0 8px 18px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-submit.ready {
+      animation: readyGlow 1.3s ease-in-out infinite;
+    }
+
+    .btn-primary-lg {
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      color: #fff;
+      font-size: 1.05rem;
+      padding: 12px 26px;
+      min-height: 50px;
+      border-radius: 16px;
+      box-shadow: 0 5px 0 #3730a3, 0 14px 28px rgba(79, 70, 229, 0.32);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      box-shadow: 0 4px 0 #9f1239;
+    }
+
+    /* ============================================================
+       PACKING BINS GRID
+       ============================================================ */
+    .bins-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px 12px;
+      box-shadow: var(--shadow-sm);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      grid-auto-rows: minmax(215px, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 3px 2px 1px;
+    }
+
+    .bin-card {
+      position: relative;
+      background: var(--surface-soft);
+      border: 2.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      height: 100%;
+      min-height: 0;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .bin-card:hover {
+      border-color: #818cf8;
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .bin-card.can-drop {
+      border-color: var(--primary);
+      background: #eef2ff;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.18);
+    }
+
+    .bin-card.valid-target {
+      border-color: #34d399;
+      background: #ecfdf5;
+    }
+
+    .bin-card.cant-fit-target {
+      opacity: 0.72;
+      border-color: #fca5a5;
+    }
+
+    .bin-card.full-perfect {
+      border-color: var(--emerald);
+      background: linear-gradient(180deg, #ecfdf5 0%, #f0fdf4 100%);
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.18);
+    }
+
+    .bin-card.empty-bin {
+      border-style: dashed;
+      background: #fafcff;
+    }
+
+    .bin-card.shake {
+      animation: binShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      border-color: var(--rose) !important;
+      background: var(--rose-soft) !important;
+    }
+
+    .bin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .bin-name {
+      font-weight: 900;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bin-index-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-light);
+      background: #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .bin-load-badge {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .bin-card.full-perfect .bin-load-badge {
+      background: var(--emerald);
+      color: #fff;
+    }
+
+    /* Progress Bar */
+    .bin-meter-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .bin-meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, #38bdf8, #4f46e5);
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s;
+    }
+
+    .bin-card.full-perfect .bin-meter-fill {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    /* Visual Vertical Cargo Bay */
+    .bin-bay {
+      flex: 1;
+      min-height: 120px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column-reverse; /* Stack crates from bottom up! */
+      gap: 3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bin-bay-space {
+      flex: 1;
+      min-height: 16px;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-light);
+      text-align: center;
+      padding: 3px;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(241, 245, 249, 0.65),
+        rgba(241, 245, 249, 0.65) 8px,
+        rgba(255, 255, 255, 0.65) 8px,
+        rgba(255, 255, 255, 0.65) 16px
+      );
+      pointer-events: none;
+    }
+
+    .bin-card.full-perfect .bin-bay-space {
+      display: none;
+    }
+
+    .packed-crate {
+      width: 100%;
+      min-height: 22px;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 2px 4px rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s, filter 0.12s;
+      animation: dropBounce 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+    }
+
+    .packed-crate:hover {
+      filter: brightness(1.08);
+      transform: scale(1.02);
+    }
+
+    .packed-crate-remove {
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.24);
+      padding: 1px 5px;
+      border-radius: 5px;
+      opacity: 0.9;
+    }
+
+    .bin-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .bin-status-full {
+      color: var(--emerald-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Floating Error Tooltip on Bin */
+    .bin-toast {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--rose-dark);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 900;
+      padding: 6px 10px;
+      border-radius: 9px;
+      box-shadow: 0 8px 20px rgba(225, 29, 72, 0.4);
+      text-align: center;
+      z-index: 15;
+      pointer-events: none;
+      width: 90%;
+      animation: toastPop 0.2s ease;
+    }
+
+    /* Add New Bin Card */
+    .add-bin-tile {
+      height: 100%;
+      min-height: 0;
+      border: 2.5px dashed #94a3b8;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      color: var(--text-muted);
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+      padding: 12px;
+    }
+
+    .add-bin-tile:hover {
+      border-color: var(--teal);
+      background: #f0fdfa;
+      color: #0f766e;
+      transform: translateY(-2px);
+    }
+
+    .add-bin-plus {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--teal-soft);
+      color: #0f766e;
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+    }
+
+    /* Bottom Submit Action Bar */
+    .submit-bar {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .submit-summary {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .submit-summary strong {
+      color: var(--text-main);
+    }
+
+    /* ============================================================
+       LIVE PYTHON CODE PANEL (ICT OPEN DAY TIE-IN)
+       ============================================================ */
+    .python-panel {
+      background: var(--term-bg);
+      color: var(--term-text);
+      border: 2px solid var(--term-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      position: static;
+    }
+
+    .python-header {
+      background: var(--term-header);
+      padding: 9px 13px;
+      border-bottom: 1px solid var(--term-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot-r { background: #fb7185; }
+    .dot-y { background: #fbbf24; }
+    .dot-g { background: #4ade80; }
+
+    .python-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .python-body {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .py-vars-wrap {
+      flex-shrink: 0;
+    }
+
+    .py-log-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .py-section-label {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .py-vars-box {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--term-border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      word-break: break-word;
+    }
+
+    .py-line {
+      white-space: pre-wrap;
+    }
+
+    .py-kw { color: var(--py-kw); font-weight: 700; }
+    .py-fn { color: var(--py-fn); }
+    .py-num { color: var(--py-num); font-weight: 700; }
+    .py-str { color: var(--py-str); }
+    .py-com { color: var(--py-com); font-style: italic; }
+
+    .py-log-list {
+      background: #090e1a;
+      border: 1px solid #1e293b;
+      border-radius: 11px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-height: 60px;
+      overflow-y: auto;
+    }
+
+    .py-log-entry {
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.45);
+      border-left: 3px solid #334155;
+      font-size: 0.74rem;
+      transition: background 0.3s;
+      flex-shrink: 0;
+    }
+
+    .py-log-entry.latest {
+      background: rgba(56, 189, 248, 0.14);
+      border-left-color: #38bdf8;
+      animation: logFlash 0.45s ease;
+    }
+
+    .py-cheat-card {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.25), rgba(14, 165, 233, 0.18));
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      line-height: 1.4;
+      color: #e0e7ff;
+      flex-shrink: 0;
+    }
+
+    .py-cheat-card strong {
+      color: #fde68a;
+      font-family: var(--font-mono);
+    }
+
+    /* ============================================================
+       DESKTOP / TABLET FIXED VIEWPORT FRAME (ZERO VERTICAL SCROLL)
+       Applies when viewport is at least 769px wide & 640px tall
+       ============================================================ */
+    @media (min-width: 769px) and (min-height: 640px) {
+      html, body {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .app-shell {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        align-items: stretch;
+        overflow: hidden;
+      }
+
+      .game-column {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+      }
+    }
+
+    /* ============================================================
+       MODALS & OVERLAYS (WELCOME, ROUND CLEAR, GAME OVER, SETTINGS)
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 26px;
+      max-width: 580px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      animation: modalPop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+
+    .modal-subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.94rem;
+      margin: 6px 0 18px;
+    }
+
+    /* Welcome 3-Step Visual Cards */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .step-card {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      margin: 0 auto 6px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+    }
+
+    .step-title {
+      font-weight: 900;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+
+    .step-desc {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+      font-weight: 600;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .input-label {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--border-strong);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--surface-soft);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+    }
+
+    .champion-banner {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 2px solid #fcd34d;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 16px;
+    }
+
+    /* Round Result Stats */
+    .result-hero {
+      text-align: center;
+      padding: 14px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+    }
+
+    .result-hero.perfect {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border: 2px solid #34d399;
+      color: #065f46;
+    }
+
+    .result-hero.good {
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border: 2px solid #60a5fa;
+      color: #1e40af;
+    }
+
+    .result-hero.ok {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 2px solid #fbbf24;
+      color: #92400e;
+    }
+
+    .result-badge-big {
+      font-size: 1.6rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .result-points {
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mini-stat {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .mini-stat-val {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .mini-stat-lbl {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-light);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .optimal-hint-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .optimal-hint-box code {
+      font-family: var(--font-mono);
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    /* Leaderboard Table */
+    .leaderboard-box {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .leaderboard-title {
+      font-weight: 900;
+      font-size: 0.95rem;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 215px;
+      overflow-y: auto;
+    }
+
+    .lb-row {
+      display: grid;
+      grid-template-columns: 38px 1fr auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .lb-row.highlight {
+      background: #eef2ff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
+    }
+
+    .lb-rank {
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .lb-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-meta {
+      font-size: 0.74rem;
+      color: var(--text-light);
+      font-weight: 700;
+    }
+
+    .lb-score {
+      font-weight: 900;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Settings Form Grid */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .settings-row-full {
+      grid-column: 1 / -1;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .modal-actions .game-btn {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .settings-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: #eef2ff;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    /* ============================================================
+       ANIMATIONS
+       ============================================================ */
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
+    }
+
+    @keyframes readyGlow {
+      0%, 100% { box-shadow: 0 4px 0 #047857, 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 4px 0 #047857, 0 0 0 10px rgba(16, 185, 129, 0); }
+    }
+
+    @keyframes binShake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(5px); }
+      30%, 50%, 70% { transform: translateX(-6px); }
+      40%, 60% { transform: translateX(6px); }
+    }
+
+    @keyframes dropBounce {
+      0% { transform: translateY(-10px) scale(0.92); opacity: 0.6; }
+      70% { transform: translateY(2px) scale(1.02); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.94); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes toastPop {
+      0% { transform: translate(-50%, -40%) scale(0.9); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    @keyframes logFlash {
+      0% { background: rgba(56, 189, 248, 0.42); }
+      100% { background: rgba(56, 189, 248, 0.14); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes modalPop {
+      from { transform: translateY(14px) scale(0.96); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    /* ============================================================
+       RESPONSIVE BREAKPOINTS (MOBILE & COMPACT SCREENS)
+       ============================================================ */
+    @media (max-width: 1024px) and (min-width: 769px) {
+      .workspace {
+        grid-template-columns: 1fr 290px;
+      }
+      .bins-grid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      }
+    }
+
+    @media (max-width: 768px), (max-height: 639px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .python-panel {
+        height: auto;
+        max-height: 360px;
+      }
+      .bins-grid {
+        overflow-y: visible;
+        grid-auto-rows: auto;
+      }
+      .bin-bay {
+        height: 195px;
+      }
+      .add-bin-tile {
+        min-height: 180px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell {
+        padding: 8px 10px 20px;
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .brand-title {
+        font-size: 0.98rem;
+      }
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+      .bins-grid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+        gap: 10px;
+      }
+      .bin-bay {
+        height: 180px;
+      }
+      .add-bin-tile {
+        min-height: 150px;
+      }
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-row {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .modal-card {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- ==================== TOP HEADER BAR ==================== -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+            <path d="m3.3 7 8.7 5 8.7-5"/>
+            <path d="M12 22V12"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Bin Packing Challenge</div>
+          <span class="brand-sub">P6 Open Day Edition</span>
+        </div>
+      </div>
+
+      <!-- Live HUD: Timer, Score, Streak -->
+      <div class="hud-group">
+        <div class="hud-pill timer-pill" id="timer-pill" title="Time Remaining">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2 2"/>
+            <path d="M5 3 2 6"/>
+            <path d="m22 6-3-3"/>
+            <path d="M10 2h4"/>
+          </svg>
+          <span class="hud-value" id="hud-timer">02:00</span>
+        </div>
+
+        <div class="hud-pill" title="Current Score">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+
+        <div class="hud-pill streak-pill" id="streak-pill" title="Perfect Pack Streak">
+          <span>🔥</span>
+          <span class="hud-value" id="hud-streak">0</span>
+        </div>
+      </div>
+
+      <!-- Utility Controls -->
+      <div class="top-actions">
+        <button class="icon-btn active" id="btn-toggle-python" type="button" title="Show/Hide Live Python Console">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span>Python</span>
+        </button>
+
+        <button class="icon-btn" id="btn-toggle-sound" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <button class="icon-btn" id="btn-open-settings" type="button" title="Teacher / Booth Settings" aria-label="Open Teacher Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace" id="workspace">
+      <!-- LEFT / CENTER GAME BOARD -->
+      <section class="game-column">
+        <!-- Round Info & Live Tip -->
+        <div class="round-strip">
+          <div class="round-meta">
+            <span class="badge badge-round" id="badge-round">Round 1</span>
+            <span class="badge badge-mode" id="badge-mode">Classic Warm-up</span>
+            <span class="badge badge-cap" id="badge-cap">Bin Capacity: 17</span>
+          </div>
+          <div class="helper-banner" id="helper-banner">
+            Drag a crate into a bin — or tap a crate, then tap a bin!
+          </div>
+        </div>
+
+        <!-- Incoming Goods Conveyor -->
+        <div class="conveyor-card">
+          <div class="section-header">
+            <div class="section-title">
+              <span>📦 Incoming Goods Conveyor</span>
+              <span class="code-chip">goods</span>
+            </div>
+            <div class="conveyor-stats">
+              <span class="stat-chip">Items left: <strong id="stat-len">10</strong></span>
+              <span class="stat-chip">Weight left: <strong id="stat-sum">51</strong></span>
+            </div>
+          </div>
+
+          <div class="conveyor-belt" id="conveyor-belt" aria-label="Incoming goods list">
+            <!-- Crates rendered dynamically -->
+          </div>
+          <div class="conveyor-stripes" aria-hidden="true"></div>
+
+          <!-- Conveyor Action Buttons -->
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="game-btn btn-sort" id="btn-sort" type="button">
+                <span>⬇️ Sort Big → Small</span>
+                <code>goods.sort(reverse=True)</code>
+              </button>
+              <button class="game-btn btn-secondary" id="btn-undo" type="button" disabled>
+                ↩️ Undo
+              </button>
+              <button class="game-btn btn-secondary" id="btn-reset-round" type="button">
+                🔄 Reset Round
+              </button>
+            </div>
+            <div class="toolbar-right">
+              <button class="game-btn btn-add-bin" id="btn-add-bin" type="button">
+                ➕ New Bin
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Packing Bins Area -->
+        <div class="bins-card">
+          <div class="section-header">
+            <div class="section-title">
+              <span>🚛 Packing Bins</span>
+              <span class="code-chip">bins</span>
+            </div>
+            <div class="conveyor-stats">
+              <span class="stat-chip">Bins Used: <strong id="stat-bins-used">0</strong></span>
+              <span class="stat-chip">Click any packed crate to remove it</span>
+            </div>
+          </div>
+
+          <div class="bins-grid" id="bins-grid">
+            <!-- Bins rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Bottom Submit Bar -->
+        <div class="submit-bar">
+          <div class="submit-summary" id="submit-summary">
+            Pack all crates using the <strong>fewest bins</strong> possible!
+          </div>
+          <button class="game-btn btn-submit" id="btn-submit" type="button" disabled>
+            ✅ Pack all items first
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLLAPSIBLE LIVE PYTHON CONSOLE -->
+      <aside class="python-panel" id="python-panel" aria-label="Live Python Code Panel">
+        <div class="python-header">
+          <div class="window-dots" aria-hidden="true">
+            <span class="dot dot-r"></span>
+            <span class="dot dot-y"></span>
+            <span class="dot dot-g"></span>
+          </div>
+          <div class="python-title">
+            <span>🐍</span>
+            <span>bin_packing.py (Live)</span>
+          </div>
+        </div>
+
+        <div class="python-body">
+          <!-- Live Variables Inspector -->
+          <div class="py-vars-wrap">
+            <div class="py-section-label">
+              <span>Live Variables</span>
+              <span>Python 3</span>
+            </div>
+            <div class="py-vars-box" id="py-vars-box">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Live Action Command Stream -->
+          <div class="py-log-wrap">
+            <div class="py-section-label">
+              <span>Live Action Log</span>
+              <span id="py-action-count">0 ops</span>
+            </div>
+            <div class="py-log-list" id="py-log-list">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- ICT Concept Cheat Card -->
+          <div class="py-cheat-card" id="py-cheat-card">
+            💡 <strong>Strategy Tip:</strong> Clicking <strong>goods.sort(reverse=True)</strong> puts big items first — the famous <em>First-Fit Decreasing</em> algorithm!
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       MODAL 1: WELCOME / START SCREEN
+       ============================================================ -->
+  <div class="modal-backdrop open" id="modal-welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="modal-card">
+      <div style="text-align:center; margin-bottom: 10px;">
+        <span class="brand-sub" style="font-size:0.82rem; padding:4px 12px;">🏫 School Open Day • ICT Challenge</span>
+      </div>
+      <h1 class="modal-title" id="welcome-title">📦 Bin Packing Challenge!</h1>
+      <p class="modal-subtitle">Can you pack every crate into the fewest bins before the 2-minute clock runs out?</p>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <div class="step-title">Pack the Crates</div>
+          <div class="step-desc">Drag crates into bins, or tap a crate then tap a bin. Don't exceed the bin capacity!</div>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <div class="step-title">Use Fewest Bins</div>
+          <div class="step-desc">Try <strong>Sort Big → Small</strong> to fit heavy crates first and score a Perfect Pack!</div>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <div class="step-title">Beat the Clock</div>
+          <div class="step-desc">Clear as many rounds as you can in <strong id="welcome-duration-text">2:00</strong> to top the Open Day Leaderboard!</div>
+        </div>
+      </div>
+
+      <div class="champion-banner" id="welcome-champion" style="display:none;">
+        <span>🏆 Current Booth Champion: <strong id="champion-name">—</strong></span>
+        <span id="champion-score">0 pts</span>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="player-name-input">Your Nickname (for the Open Day Leaderboard)</label>
+        <input
+          type="text"
+          id="player-name-input"
+          class="text-input"
+          maxlength="18"
+          placeholder="P6 Visitor"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="modal-actions">
+        <button class="game-btn btn-primary-lg" id="btn-start-game" type="button">
+          🚀 Start 2-Minute Game!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 2: ROUND CLEAR FEEDBACK (TIMER PAUSED)
+       ============================================================ -->
+  <div class="modal-backdrop" id="modal-round-result" role="dialog" aria-modal="true" aria-labelledby="rr-title">
+    <div class="modal-card" style="max-width:500px;">
+      <div class="result-hero perfect" id="rr-hero">
+        <div class="result-badge-big" id="rr-title">🌟 PERFECT PACK!</div>
+        <div id="rr-subtitle" style="font-weight:700; font-size:0.95rem;">You matched the mathematical optimum!</div>
+        <div class="result-points" id="rr-points">+250 pts</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="mini-stat">
+          <div class="mini-stat-val" id="rr-your-bins">3</div>
+          <div class="mini-stat-lbl">Your Bins</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val" id="rr-opt-bins">3</div>
+          <div class="mini-stat-lbl">Optimal Bins</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val" id="rr-eff">100%</div>
+          <div class="mini-stat-lbl">Bin Fill</div>
+        </div>
+      </div>
+
+      <div class="optimal-hint-box" id="rr-optimal-box">
+        <!-- Displays optimal packing example or celebration note -->
+      </div>
+
+      <div class="modal-actions">
+        <button class="game-btn btn-primary-lg" id="btn-next-round" type="button">
+          Next Round →
+        </button>
+      </div>
+      <p style="text-align:center; font-size:0.76rem; color:var(--text-light); margin:10px 0 0; font-weight:700;">
+        ⏸️ Timer is paused while you view your round summary!
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 3: GAME OVER & OPEN DAY LEADERBOARD
+       ============================================================ -->
+  <div class="modal-backdrop" id="modal-gameover" role="dialog" aria-modal="true" aria-labelledby="go-title">
+    <div class="modal-card">
+      <h2 class="modal-title" id="go-title">⏱️ Time's Up! Awesome Packing!</h2>
+      <p class="modal-subtitle" id="go-rank-text">Rank Earned: Master Packer</p>
+
+      <div class="stats-row" style="grid-template-columns: repeat(4, 1fr);">
+        <div class="mini-stat">
+          <div class="mini-stat-val" id="go-score" style="color:var(--primary);">0</div>
+          <div class="mini-stat-lbl">Final Score</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val" id="go-rounds">0</div>
+          <div class="mini-stat-lbl">Rounds</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val" id="go-optimals">0</div>
+          <div class="mini-stat-lbl">Perfects</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val" id="go-eff">0%</div>
+          <div class="mini-stat-lbl">Avg Fill</div>
+        </div>
+      </div>
+
+      <div class="leaderboard-box">
+        <div class="leaderboard-title">
+          <span>🏆 Open Day Top Packers (Top 10)</span>
+          <span style="font-size:0.75rem; color:var(--text-light);">Saved on this device</span>
+        </div>
+        <div class="lb-list" id="lb-list">
+          <!-- Leaderboard rows rendered here -->
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="game-btn btn-secondary" id="btn-replay-same" type="button">
+          🔁 Play Again
+        </button>
+        <button class="game-btn btn-primary-lg" id="btn-next-visitor" type="button">
+          👋 Next Visitor
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL 4: TEACHER / BOOTH SETTINGS
+       ============================================================ -->
+  <div class="modal-backdrop" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card" style="max-width:520px;">
+      <h2 class="modal-title" id="settings-title">⚙️ Teacher / Booth Settings</h2>
+      <p class="modal-subtitle">Customize Python random generator parameters &amp; booth options</p>
+
+      <div class="settings-grid">
+        <div class="input-group" style="margin:0;">
+          <label class="input-label" for="set-duration">Game Timer Duration</label>
+          <select id="set-duration" class="select-input">
+            <option value="60">1 Minute (60s)</option>
+            <option value="120" selected>2 Minutes (120s • Default)</option>
+            <option value="180">3 Minutes (180s)</option>
+          </select>
+        </div>
+
+        <div class="input-group" style="margin:0;">
+          <label class="input-label" for="set-capacity">Bin Capacity</label>
+          <select id="set-capacity" class="select-input">
+            <option value="auto" selected>Auto (R1: 17, R2+: 15)</option>
+            <option value="10">Fixed: 10</option>
+            <option value="12">Fixed: 12</option>
+            <option value="15">Fixed: 15</option>
+            <option value="17">Fixed: 17</option>
+          </select>
+        </div>
+
+        <div class="input-group" style="margin:0;">
+          <label class="input-label" for="set-min">Random Min (<code>min</code>)</label>
+          <input type="number" id="set-min" class="text-input" min="1" max="10" value="3" />
+        </div>
+
+        <div class="input-group" style="margin:0;">
+          <label class="input-label" for="set-max">Random Max (<code>max</code>)</label>
+          <input type="number" id="set-max" class="text-input" min="2" max="15" value="10" />
+        </div>
+
+        <div class="input-group settings-row-full" style="margin:0;">
+          <label class="input-label" for="set-required">Items Per Random Round (<code>required</code>)</label>
+          <input type="number" id="set-required" class="text-input" min="5" max="15" value="10" />
+        </div>
+
+        <div class="toggle-row settings-row-full">
+          <span>🔊 Synthesized Sound Effects</span>
+          <button class="game-btn btn-secondary" id="set-sound-toggle" type="button" style="min-height:38px; padding:6px 14px;">
+            ON
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-note" id="settings-validation-note">
+        Python Round 2+ formula: <code>[random.randint(3, 10) for _ in range(10)]</code>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+        <button class="game-btn btn-danger" id="btn-clear-lb" type="button" style="min-height:40px; font-size:0.84rem;">
+          🗑️ Clear Booth Leaderboard
+        </button>
+        <span id="clear-lb-status" style="font-size:0.8rem; font-weight:800; color:var(--text-muted);"></span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="game-btn btn-secondary" id="btn-cancel-settings" type="button">
+          Cancel
+        </button>
+        <button class="game-btn btn-primary-lg" id="btn-save-settings" type="button" style="min-height:46px; font-size:0.96rem;">
+          💾 Save Settings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       APPLICATION JAVASCRIPT (SELF-CONTAINED)
+       ============================================================ -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ==========================================================
+         CONSTANTS & STORAGE KEYS
+         ========================================================== */
+      const CLASSIC_GOODS = [8, 6, 6, 6, 6, 5, 4, 4, 3, 3]; // Exact list from teacher's Python script (sum = 51)
+      const STORAGE_LB_KEY = "bin_packing_p6_openday_lb_v1";
+      const STORAGE_CFG_KEY = "bin_packing_p6_openday_cfg_v1";
+
+      // Cheerful color palette keyed by crate weight
+      const CRATE_COLORS = {
+        1: "linear-gradient(135deg, #64748b, #475569)",
+        2: "linear-gradient(135deg, #22c55e, #16a34a)",
+        3: "linear-gradient(135deg, #10b981, #059669)",
+        4: "linear-gradient(135deg, #14b8a6, #0d9488)",
+        5: "linear-gradient(135deg, #0ea5e9, #0284c7)",
+        6: "linear-gradient(135deg, #6366f1, #4f46e5)",
+        7: "linear-gradient(135deg, #8b5cf6, #7c3aed)",
+        8: "linear-gradient(135deg, #f59e0b, #d97706)",
+        9: "linear-gradient(135deg, #f97316, #ea580c)",
+        10: "linear-gradient(135deg, #f43f5e, #e11d48)",
+        11: "linear-gradient(135deg, #ec4899, #db2777)",
+        12: "linear-gradient(135deg, #d946ef, #a21caf)",
+        13: "linear-gradient(135deg, #e11d48, #9f1239)",
+        14: "linear-gradient(135deg, #b91c1c, #7f1d1d)",
+        15: "linear-gradient(135deg, #7c2d12, #431407)"
+      };
+
+      const PYTHON_TIPS = [
+        '💡 <strong>goods.sort(reverse=True)</strong> puts the heaviest items first — this famous trick is called <em>First-Fit Decreasing</em>!',
+        '💡 <strong>len(goods)</strong> counts how many crates are still waiting on the conveyor belt.',
+        '💡 <strong>sum(goods)</strong> adds up the total weight of all remaining crates in one line of Python!',
+        '💡 <strong>goods.remove(x)</strong> deletes the first crate with weight <code>x</code>, and <strong>bins[i].append(x)</strong> packs it into bin <code>i</code>.',
+        '💡 <strong>random.randint(min, max)</strong> generates a brand-new random crate weight for every round after Round 1!'
+      ];
+
+      /* ==========================================================
+         WEB AUDIO API SYNTHESIZER (ZERO EXTERNAL AUDIO FILES)
+         ========================================================== */
+      const SoundFX = (() => {
+        let ctx = null;
+
+        function ensureCtx() {
+          if (!state.settings.sound) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(freq, duration, type = "sine", gainVal = 0.14, delay = 0) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          try {
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (_) {
+            // Silently ignore Web Audio errors on restricted devices
+          }
+        }
+
+        return {
+          pick() {
+            tone(520, 0.08, "triangle", 0.12);
+          },
+          drop(fillRatio = 0.5, isExactFull = false) {
+            const base = 320 + Math.round(fillRatio * 240);
+            tone(base, 0.11, "triangle", 0.16);
+            if (isExactFull) {
+              tone(659.25, 0.14, "sine", 0.14, 0.06);
+              tone(880, 0.22, "sine", 0.14, 0.13);
+            }
+          },
+          unpack() {
+            tone(380, 0.08, "sine", 0.1);
+            tone(290, 0.09, "sine", 0.09, 0.05);
+          },
+          error() {
+            tone(175, 0.12, "sawtooth", 0.09);
+            tone(145, 0.16, "sawtooth", 0.09, 0.09);
+          },
+          sort() {
+            const notes = [440, 523.25, 659.25, 783.99];
+            notes.forEach((n, idx) => tone(n, 0.09, "triangle", 0.11, idx * 0.045));
+          },
+          addBin() {
+            tone(400, 0.08, "sine", 0.1);
+            tone(600, 0.11, "sine", 0.1, 0.05);
+          },
+          tick(urgent = false) {
+            tone(urgent ? 880 : 620, urgent ? 0.07 : 0.04, "sine", urgent ? 0.1 : 0.05);
+          },
+          roundWin(isOptimal) {
+            const seq = isOptimal
+              ? [523.25, 659.25, 783.99, 1046.5]
+              : [440, 554.37, 659.25];
+            seq.forEach((n, i) => tone(n, 0.22, "triangle", 0.15, i * 0.085));
+          },
+          gameOver() {
+            const seq = [523.25, 493.88, 440, 587.33];
+            seq.forEach((n, i) => tone(n, 0.24, "sine", 0.14, i * 0.11));
+          }
+        };
+      })();
+
+      /* ==========================================================
+         EXACT OPTIMAL BIN PACKING SOLVER (BRANCH & BOUND + FFD)
+         Guarantees true minimum bin count for every round.
+         ========================================================== */
+      function solveOptimalBinPacking(weights, capacity) {
+        const items = [...weights].sort((a, b) => b - a);
+        const n = items.length;
+        if (n === 0) return { optimalBins: 0, samplePacking: [] };
+
+        const totalSum = items.reduce((s, v) => s + v, 0);
+        const lowerBound = Math.ceil(totalSum / capacity);
+
+        // 1. Fast First-Fit Decreasing (FFD) for tight initial upper bound
+        const ffdBins = [];
+        const ffdSums = [];
+        for (const w of items) {
+          let placed = false;
+          for (let i = 0; i < ffdBins.length; i++) {
+            if (ffdSums[i] + w <= capacity) {
+              ffdBins[i].push(w);
+              ffdSums[i] += w;
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            ffdBins.push([w]);
+            ffdSums.push(w);
+          }
+        }
+
+        let bestCount = ffdBins.length;
+        let bestPacking = ffdBins.map(b => [...b]);
+
+        // If FFD already meets mathematical lower bound, we're done!
+        if (bestCount <= lowerBound) {
+          return { optimalBins: bestCount, samplePacking: bestPacking };
+        }
+
+        // Precompute suffix sums for fast remaining-weight pruning
+        const suffixSum = new Array(n + 1).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          suffixSum[i] = suffixSum[i + 1] + items[i];
+        }
+
+        // 2. Exact Branch-and-Bound DFS with load symmetry breaking
+        const currentSums = [];
+        const currentBins = [];
+        let nodesVisited = 0;
+        const MAX_NODES = 160000; // Safety guard against huge custom settings
+
+        function dfs(idx) {
+          if (bestCount <= lowerBound) return;
+          if (++nodesVisited > MAX_NODES) return;
+
+          if (idx === n) {
+            if (currentSums.length < bestCount) {
+              bestCount = currentSums.length;
+              bestPacking = currentBins.map(b => [...b]);
+            }
+            return;
+          }
+
+          // Prune using remaining weight & free capacity in open bins
+          const openCount = currentSums.length;
+          if (openCount >= bestCount) return;
+
+          let freeSpace = 0;
+          for (let i = 0; i < openCount; i++) {
+            freeSpace += (capacity - currentSums[i]);
+          }
+          const extraNeeded = Math.ceil(Math.max(0, suffixSum[idx] - freeSpace) / capacity);
+          if (openCount + extraNeeded >= bestCount) return;
+
+          const w = items[idx];
+
+          // Try placing in existing bins (skip bins with identical current load)
+          const triedLoads = new Set();
+          for (let i = 0; i < openCount; i++) {
+            const load = currentSums[i];
+            if (load + w <= capacity && !triedLoads.has(load)) {
+              triedLoads.add(load);
+              currentSums[i] += w;
+              currentBins[i].push(w);
+              dfs(idx + 1);
+              currentBins[i].pop();
+              currentSums[i] -= w;
+              if (bestCount <= lowerBound) return;
+            }
+          }
+
+          // Try opening one new bin (if it can still beat bestCount)
+          if (openCount + 1 < bestCount) {
+            currentSums.push(w);
+            currentBins.push([w]);
+            dfs(idx + 1);
+            currentBins.pop();
+            currentSums.pop();
+          }
+        }
+
+        dfs(0);
+        return { optimalBins: bestCount, samplePacking: bestPacking };
+      }
+
+      /* ==========================================================
+         CONFETTI CELEBRATION ENGINE (LIGHTWEIGHT CANVAS)
+         ========================================================== */
+      const Confetti = (() => {
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+        let particles = [];
+        let rafId = null;
+
+        function resize() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        function burst(count = 75) {
+          const colors = ["#4f46e5", "#10b981", "#f59e0b", "#f43f5e", "#0ea5e9", "#a855f7"];
+          const cx = canvas.width / 2;
+          const cy = canvas.height * 0.35;
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 4 + Math.random() * 9;
+            particles.push({
+              x: cx + (Math.random() - 0.5) * 140,
+              y: cy + (Math.random() - 0.5) * 40,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 4,
+              size: 6 + Math.random() * 6,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              rot: Math.random() * 360,
+              vrot: (Math.random() - 0.5) * 14,
+              life: 1
+            });
+          }
+          if (!rafId) loop();
+        }
+
+        function loop() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          particles = particles.filter(p => p.life > 0.02);
+          for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.24;
+            p.vx *= 0.985;
+            p.rot += p.vrot;
+            p.life -= 0.015;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.restore();
+          }
+          if (particles.length > 0) {
+            rafId = requestAnimationFrame(loop);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            rafId = null;
+          }
+        }
+
+        return { burst };
+      })();
+
+      /* ==========================================================
+         GAME STATE & PERSISTENCE
+         ========================================================== */
+      const DEFAULT_SETTINGS = {
+        duration: 120,
+        capacityMode: "auto", // "auto" | "10" | "12" | "15" | "17"
+        randMin: 3,
+        randMax: 10,
+        required: 10,
+        sound: true
+      };
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_CFG_KEY);
+          if (!raw) return { ...DEFAULT_SETTINGS };
+          return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        } catch (_) {
+          return { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      function saveSettings(cfg) {
+        try {
+          localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(cfg));
+        } catch (_) {}
+      }
+
+      function loadLeaderboard() {
+        try {
+          const raw = localStorage.getItem(STORAGE_LB_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveLeaderboard(entries) {
+        try {
+          localStorage.setItem(STORAGE_LB_KEY, JSON.stringify(entries));
+        } catch (_) {}
+      }
+
+      const state = {
+        settings: loadSettings(),
+        phase: "welcome", // "welcome" | "playing" | "round_result" | "gameover"
+        playerName: "P6 Visitor",
+        timeLeft: 120,
+        timerId: null,
+        pausedForSettings: false,
+
+        round: 1,
+        score: 0,
+        streak: 0,
+        roundsCleared: 0,
+        optimalPacks: 0,
+        totalEfficiencySum: 0,
+
+        capacity: 17,
+        initialRoundWeights: [],
+        goods: [], // Array of { id, weight }
+        bins: [],  // Array of Array of { id, weight }
+        nextItemId: 1,
+        optimalBins: 3,
+        sampleOptimalPacking: [],
+
+        selectedCrate: null, // { source: "goods", id } or { source: "bin", binIdx, id }
+        dragPayload: null,
+        undoStack: [],
+
+        pythonLogs: [],
+        totalPythonOps: 0,
+        pythonVisible: true,
+        tipIndex: 0,
+        lastSavedEntryId: null,
+        confirmClearLb: false
+      };
+
+      /* ==========================================================
+         DOM REFERENCES
+         ========================================================== */
+      const el = {
+        workspace: document.getElementById("workspace"),
+        timerPill: document.getElementById("timer-pill"),
+        hudTimer: document.getElementById("hud-timer"),
+        hudScore: document.getElementById("hud-score"),
+        hudStreak: document.getElementById("hud-streak"),
+        btnTogglePython: document.getElementById("btn-toggle-python"),
+        btnToggleSound: document.getElementById("btn-toggle-sound"),
+        soundIcon: document.getElementById("sound-icon"),
+        btnOpenSettings: document.getElementById("btn-open-settings"),
+
+        badgeRound: document.getElementById("badge-round"),
+        badgeMode: document.getElementById("badge-mode"),
+        badgeCap: document.getElementById("badge-cap"),
+        helperBanner: document.getElementById("helper-banner"),
+
+        statLen: document.getElementById("stat-len"),
+        statSum: document.getElementById("stat-sum"),
+        statBinsUsed: document.getElementById("stat-bins-used"),
+        conveyorBelt: document.getElementById("conveyor-belt"),
+        binsGrid: document.getElementById("bins-grid"),
+
+        btnSort: document.getElementById("btn-sort"),
+        btnUndo: document.getElementById("btn-undo"),
+        btnResetRound: document.getElementById("btn-reset-round"),
+        btnAddBin: document.getElementById("btn-add-bin"),
+        btnSubmit: document.getElementById("btn-submit"),
+        submitSummary: document.getElementById("submit-summary"),
+
+        pyVarsBox: document.getElementById("py-vars-box"),
+        pyLogList: document.getElementById("py-log-list"),
+        pyActionCount: document.getElementById("py-action-count"),
+        pyCheatCard: document.getElementById("py-cheat-card"),
+
+        // Modals
+        modalWelcome: document.getElementById("modal-welcome"),
+        welcomeDurationText: document.getElementById("welcome-duration-text"),
+        welcomeChampion: document.getElementById("welcome-champion"),
+        championName: document.getElementById("champion-name"),
+        championScore: document.getElementById("champion-score"),
+        playerNameInput: document.getElementById("player-name-input"),
+        btnStartGame: document.getElementById("btn-start-game"),
+
+        modalRoundResult: document.getElementById("modal-round-result"),
+        rrHero: document.getElementById("rr-hero"),
+        rrTitle: document.getElementById("rr-title"),
+        rrSubtitle: document.getElementById("rr-subtitle"),
+        rrPoints: document.getElementById("rr-points"),
+        rrYourBins: document.getElementById("rr-your-bins"),
+        rrOptBins: document.getElementById("rr-opt-bins"),
+        rrEff: document.getElementById("rr-eff"),
+        rrOptimalBox: document.getElementById("rr-optimal-box"),
+        btnNextRound: document.getElementById("btn-next-round"),
+
+        modalGameOver: document.getElementById("modal-gameover"),
+        goRankText: document.getElementById("go-rank-text"),
+        goScore: document.getElementById("go-score"),
+        goRounds: document.getElementById("go-rounds"),
+        goOptimals: document.getElementById("go-optimals"),
+        goEff: document.getElementById("go-eff"),
+        lbList: document.getElementById("lb-list"),
+        btnReplaySame: document.getElementById("btn-replay-same"),
+        btnNextVisitor: document.getElementById("btn-next-visitor"),
+
+        modalSettings: document.getElementById("modal-settings"),
+        setDuration: document.getElementById("set-duration"),
+        setCapacity: document.getElementById("set-capacity"),
+        setMin: document.getElementById("set-min"),
+        setMax: document.getElementById("set-max"),
+        setRequired: document.getElementById("set-required"),
+        setSoundToggle: document.getElementById("set-sound-toggle"),
+        settingsNote: document.getElementById("settings-validation-note"),
+        btnClearLb: document.getElementById("btn-clear-lb"),
+        clearLbStatus: document.getElementById("clear-lb-status"),
+        btnCancelSettings: document.getElementById("btn-cancel-settings"),
+        btnSaveSettings: document.getElementById("btn-save-settings")
+      };
+
+      /* ==========================================================
+         HELPER UTILITIES
+         ========================================================== */
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      }
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function getCrateColor(weight) {
+        return CRATE_COLORS[weight] || "linear-gradient(135deg, #4f46e5, #0ea5e9)";
+      }
+
+      function getBinLoad(bin) {
+        return bin.reduce((sum, item) => sum + item.weight, 0);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function pushUndoSnapshot() {
+        state.undoStack.push({
+          goods: state.goods.map(item => ({ ...item })),
+          bins: state.bins.map(bin => bin.map(item => ({ ...item })))
+        });
+        if (state.undoStack.length > 40) state.undoStack.shift();
+      }
+
+      function addPythonLog(htmlCode) {
+        state.totalPythonOps++;
+        state.pythonLogs.unshift(htmlCode);
+        if (state.pythonLogs.length > 10) {
+          state.pythonLogs.pop();
+        }
+      }
+
+      /* ==========================================================
+         ROUND GENERATION & GAME LIFECYCLE
+         ========================================================== */
+      function getRoundCapacity(roundNum) {
+        if (state.settings.capacityMode === "auto") {
+          return roundNum === 1 ? 17 : 15;
+        }
+        return Number(state.settings.capacityMode) || 15;
+      }
+
+      function setupRound(roundNum) {
+        state.round = roundNum;
+        state.selectedCrate = null;
+        state.undoStack = [];
+        state.nextItemId = 1;
+
+        let cap = getRoundCapacity(roundNum);
+        let weights = [];
+
+        if (roundNum === 1) {
+          // Classic warm-up directly from the teacher's Python script
+          weights = [...CLASSIC_GOODS];
+          const maxClassic = Math.max(...weights);
+          if (cap < maxClassic) cap = maxClassic;
+          addPythonLog(
+            `<span class="py-com"># Round 1: Classic Warm-up</span><br>` +
+            `goods = [<span class="py-num">${weights.join("</span>, <span class=\"py-num\">")}</span>]`
+          );
+        } else {
+          // Random round using Python randint(min, max) and count required
+          const rMin = Math.min(state.settings.randMin, state.settings.randMax);
+          const rMax = Math.max(state.settings.randMin, state.settings.randMax);
+          const req = state.settings.required;
+          if (cap < rMax) cap = rMax; // Guarantee every crate can fit in a bin
+
+          for (let i = 0; i < req; i++) {
+            weights.push(randInt(rMin, rMax));
+          }
+          addPythonLog(
+            `<span class="py-com"># Round ${roundNum}: Random Challenge</span><br>` +
+            `goods = [random.<span class="py-fn">randint</span>(<span class="py-num">${rMin}</span>, <span class="py-num">${rMax}</span>) <span class="py-kw">for</span> _ <span class="py-kw">in</span> <span class="py-fn">range</span>(<span class="py-num">${req}</span>)]`
+          );
+        }
+
+        state.capacity = cap;
+        state.initialRoundWeights = [...weights];
+        state.goods = weights.map(w => ({ id: state.nextItemId++, weight: w }));
+
+        // Solve exact optimal bin count immediately
+        const solution = solveOptimalBinPacking(weights, cap);
+        state.optimalBins = solution.optimalBins;
+        state.sampleOptimalPacking = solution.samplePacking;
+
+        // Start with 3 empty bins (player can add more anytime)
+        state.bins = [[], [], []];
+
+        // Cycle Python tip card
+        state.tipIndex = (roundNum - 1) % PYTHON_TIPS.length;
+        el.pyCheatCard.innerHTML = PYTHON_TIPS[state.tipIndex];
+
+        renderAll();
+      }
+
+      function startGame(keepSameName = false) {
+        if (!keepSameName) {
+          const typed = el.playerNameInput.value.trim();
+          state.playerName = typed || "P6 Visitor";
+        }
+        state.phase = "playing";
+        state.score = 0;
+        state.streak = 0;
+        state.roundsCleared = 0;
+        state.optimalPacks = 0;
+        state.totalEfficiencySum = 0;
+        state.timeLeft = state.settings.duration;
+        state.pythonLogs = [];
+        state.totalPythonOps = 0;
+        state.lastSavedEntryId = null;
+
+        closeAllModals();
+        setupRound(1);
+        startTimer();
+        SoundFX.sort();
+      }
+
+      function startTimer() {
+        stopTimer();
+        updateTimerHUD();
+        state.timerId = setInterval(() => {
+          if (state.phase !== "playing" || state.pausedForSettings) return;
+          state.timeLeft--;
+          updateTimerHUD();
+
+          if (state.timeLeft <= 10 && state.timeLeft > 0) {
+            SoundFX.tick(true);
+          } else if (state.timeLeft <= 30 && state.timeLeft > 0 && state.timeLeft % 2 === 0) {
+            SoundFX.tick(false);
+          }
+
+          if (state.timeLeft <= 0) {
+            state.timeLeft = 0;
+            updateTimerHUD();
+            triggerGameOver();
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function updateTimerHUD() {
+        el.hudTimer.textContent = formatTime(state.timeLeft);
+        el.timerPill.classList.remove("warn", "danger");
+        if (state.timeLeft <= 10) {
+          el.timerPill.classList.add("danger");
+        } else if (state.timeLeft <= 30) {
+          el.timerPill.classList.add("warn");
+        }
+      }
+
+      /* ==========================================================
+         PLAYER ACTIONS (PACK, UNPACK, MOVE, SORT, UNDO, RESET)
+         ========================================================== */
+      function packGoodsItemIntoBin(itemId, binIdx) {
+        if (state.phase !== "playing") return false;
+        const idx = state.goods.findIndex(g => g.id === itemId);
+        if (idx === -1) return false;
+
+        const item = state.goods[idx];
+        const bin = state.bins[binIdx];
+        const load = getBinLoad(bin);
+        const remaining = state.capacity - load;
+
+        if (item.weight > remaining) {
+          showBinError(binIdx, `Too heavy! Only ${remaining} space left`);
+          SoundFX.error();
+          return false;
+        }
+
+        pushUndoSnapshot();
+        state.goods.splice(idx, 1);
+        bin.push(item);
+        state.selectedCrate = null;
+
+        const newLoad = load + item.weight;
+        const isExactFull = newLoad === state.capacity;
+        SoundFX.drop(newLoad / state.capacity, isExactFull);
+
+        addPythonLog(
+          `goods.<span class="py-fn">remove</span>(<span class="py-num">${item.weight}</span>)<br>` +
+          `bins[<span class="py-num">${binIdx}</span>].<span class="py-fn">append</span>(<span class="py-num">${item.weight}</span>)`
+        );
+
+        renderAll();
+        return true;
+      }
+
+      function unpackItemFromBin(binIdx, itemId) {
+        if (state.phase !== "playing") return;
+        const bin = state.bins[binIdx];
+        const idx = bin.findIndex(it => it.id === itemId);
+        if (idx === -1) return;
+
+        pushUndoSnapshot();
+        const [item] = bin.splice(idx, 1);
+        state.goods.push(item);
+        state.selectedCrate = null;
+
+        SoundFX.unpack();
+        addPythonLog(
+          `bins[<span class="py-num">${binIdx}</span>].<span class="py-fn">remove</span>(<span class="py-num">${item.weight}</span>)<br>` +
+          `goods.<span class="py-fn">append</span>(<span class="py-num">${item.weight}</span>)`
+        );
+
+        renderAll();
+      }
+
+      function moveItemBetweenBins(fromBinIdx, itemId, toBinIdx) {
+        if (state.phase !== "playing" || fromBinIdx === toBinIdx) return false;
+        const fromBin = state.bins[fromBinIdx];
+        const toBin = state.bins[toBinIdx];
+        const idx = fromBin.findIndex(it => it.id === itemId);
+        if (idx === -1) return false;
+
+        const item = fromBin[idx];
+        const load = getBinLoad(toBin);
+        const remaining = state.capacity - load;
+
+        if (item.weight > remaining) {
+          showBinError(toBinIdx, `Too heavy! Only ${remaining} space left`);
+          SoundFX.error();
+          return false;
+        }
+
+        pushUndoSnapshot();
+        fromBin.splice(idx, 1);
+        toBin.push(item);
+        state.selectedCrate = null;
+
+        const newLoad = load + item.weight;
+        SoundFX.drop(newLoad / state.capacity, newLoad === state.capacity);
+        addPythonLog(
+          `bins[<span class="py-num">${fromBinIdx}</span>].<span class="py-fn">remove</span>(<span class="py-num">${item.weight}</span>)<br>` +
+          `bins[<span class="py-num">${toBinIdx}</span>].<span class="py-fn">append</span>(<span class="py-num">${item.weight}</span>)`
+        );
+
+        renderAll();
+        return true;
+      }
+
+      function sortGoodsDescending() {
+        if (state.phase !== "playing" || state.goods.length <= 1) return;
+        pushUndoSnapshot();
+        state.goods.sort((a, b) => b.weight - a.weight);
+        state.selectedCrate = null;
+        SoundFX.sort();
+        addPythonLog(
+          `goods.<span class="py-fn">sort</span>(reverse=<span class="py-kw">True</span>) <span class="py-com"># Big → Small!</span>`
+        );
+        renderAll();
+      }
+
+      function addNewBin() {
+        if (state.phase !== "playing") return;
+        if (state.bins.length >= 12) return; // Keep layout tidy
+        pushUndoSnapshot();
+        state.bins.push([]);
+        SoundFX.addBin();
+        addPythonLog(`bins.<span class="py-fn">append</span>([]) <span class="py-com"># Bin #${state.bins.length}</span>`);
+        renderAll();
+      }
+
+      function undoLastAction() {
+        if (state.phase !== "playing" || state.undoStack.length === 0) return;
+        const prev = state.undoStack.pop();
+        state.goods = prev.goods;
+        state.bins = prev.bins;
+        state.selectedCrate = null;
+        SoundFX.unpack();
+        addPythonLog(`<span class="py-com"># Undo last step</span>`);
+        renderAll();
+      }
+
+      function resetCurrentRound() {
+        if (state.phase !== "playing") return;
+        pushUndoSnapshot();
+        state.nextItemId = 1;
+        state.goods = state.initialRoundWeights.map(w => ({ id: state.nextItemId++, weight: w }));
+        state.bins = [[], [], []];
+        state.selectedCrate = null;
+        SoundFX.unpack();
+        addPythonLog(`<span class="py-com"># Reset Round ${state.round} bins</span>`);
+        renderAll();
+      }
+
+      function showBinError(binIdx, msg) {
+        const card = el.binsGrid.querySelector(`.bin-card[data-bin-idx="${binIdx}"]`);
+        if (!card) return;
+        card.classList.remove("shake");
+        void card.offsetWidth; // Force reflow to replay animation
+        card.classList.add("shake");
+
+        const existingToast = card.querySelector(".bin-toast");
+        if (existingToast) existingToast.remove();
+
+        const toast = document.createElement("div");
+        toast.className = "bin-toast";
+        toast.textContent = msg;
+        card.appendChild(toast);
+
+        setTimeout(() => {
+          toast.remove();
+          card.classList.remove("shake");
+        }, 1250);
+      }
+
+      /* ==========================================================
+         ROUND SUBMISSION & SCORING
+         ========================================================== */
+      function submitRound() {
+        if (state.phase !== "playing" || state.goods.length > 0) return;
+
+        const nonEmptyBins = state.bins.filter(b => b.length > 0);
+        const usedBins = nonEmptyBins.length;
+        const totalWeight = state.initialRoundWeights.reduce((s, w) => s + w, 0);
+        const avgEfficiency = Math.round((totalWeight / (usedBins * state.capacity)) * 100);
+
+        state.roundsCleared++;
+        state.totalEfficiencySum += avgEfficiency;
+
+        let earnedPoints = 0;
+        let tier = "ok";
+        let title = "📦 PACKED!";
+        let subtitle = `Optimal was ${state.optimalBins} bins — Try sorting big items first!`;
+        let bonusBreakdown = "";
+
+        if (usedBins <= state.optimalBins) {
+          // Exact optimal!
+          tier = "perfect";
+          state.optimalPacks++;
+          state.streak++;
+          const base = 200;
+          const effBonus = Math.round(avgEfficiency * 0.5);
+          const streakBonus = state.streak > 1 ? (state.streak - 1) * 35 : 0;
+          earnedPoints = base + effBonus + streakBonus;
+          title = "🌟 PERFECT PACK!";
+          subtitle = state.streak > 1
+            ? `Incredible! ${state.streak} Perfect Packs in a row!`
+            : "You matched the true mathematical optimum!";
+          bonusBreakdown = `+${base} Optimal + ${effBonus} Fill` + (streakBonus ? ` + ${streakBonus} Streak 🔥` : "");
+          Confetti.burst(85);
+          SoundFX.roundWin(true);
+        } else if (usedBins === state.optimalBins + 1) {
+          tier = "good";
+          state.streak = 0;
+          const base = 120;
+          const effBonus = Math.round(avgEfficiency * 0.3);
+          earnedPoints = base + effBonus;
+          title = "👏 GREAT JOB!";
+          subtitle = `So close! Optimal solution was ${state.optimalBins} bins.`;
+          bonusBreakdown = `+${base} Great Pack + ${effBonus} Fill`;
+          SoundFX.roundWin(false);
+        } else {
+          tier = "ok";
+          state.streak = 0;
+          earnedPoints = 70;
+          title = "✅ PACKED!";
+          subtitle = `Optimal was ${state.optimalBins} bins. Tip: Sort Big → Small first!`;
+          bonusBreakdown = `+70 Round Complete`;
+          SoundFX.roundWin(false);
+        }
+
+        state.score += earnedPoints;
+        addPythonLog(
+          `<span class="py-com"># Submitted Round ${state.round}</span><br>` +
+          `used_bins = <span class="py-num">${usedBins}</span> <span class="py-com"># Optimal: ${state.optimalBins}</span>`
+        );
+
+        // Pause game timer during brief round feedback
+        state.phase = "round_result";
+
+        // Populate Round Result Modal
+        el.rrHero.className = `result-hero ${tier}`;
+        el.rrTitle.textContent = title;
+        el.rrSubtitle.textContent = subtitle;
+        el.rrPoints.textContent = `+${earnedPoints} pts (${bonusBreakdown})`;
+        el.rrYourBins.textContent = usedBins;
+        el.rrOptBins.textContent = state.optimalBins;
+        el.rrEff.textContent = `${avgEfficiency}%`;
+
+        if (tier === "perfect") {
+          el.rrOptimalBox.innerHTML =
+            `🏆 <strong>Spot-on Python packing!</strong> Your bins used the exact minimum possible capacity for Round ${state.round}.`;
+        } else {
+          const sampleStr = state.sampleOptimalPacking
+            .map(b => `[${b.join("+")}=${b.reduce((a, c) => a + c, 0)}]`)
+            .join("  ");
+          el.rrOptimalBox.innerHTML =
+            `💡 <strong>One ${state.optimalBins}-bin optimal packing:</strong><br>` +
+            `<div style="margin-top:6px; word-break:break-word;"><code>${escapeHtml(sampleStr)}</code></div>`;
+        }
+
+        renderHUD();
+        renderPythonPanel();
+        openModal(el.modalRoundResult);
+      }
+
+      function proceedToNextRound() {
+        if (state.phase !== "round_result") return;
+        closeAllModals();
+        state.phase = "playing";
+        setupRound(state.round + 1);
+      }
+
+      /* ==========================================================
+         GAME OVER & OPEN DAY LEADERBOARD
+         ========================================================== */
+      function getPlayerRankTitle(score, optimals) {
+        if (score >= 1200 || optimals >= 5) return "🏆 Grandmaster Algorithm Packer";
+        if (score >= 800 || optimals >= 3) return "🌟 Master Cargo Architect";
+        if (score >= 450 || optimals >= 2) return "🚀 Super Speed Sorter";
+        if (score >= 200) return "📦 Junior Bin Packer";
+        return "🌱 Rising ICT Explorer";
+      }
+
+      function triggerGameOver() {
+        stopTimer();
+        state.phase = "gameover";
+        state.selectedCrate = null;
+
+        const avgEff = state.roundsCleared > 0
+          ? Math.round(state.totalEfficiencySum / state.roundsCleared)
+          : 0;
+
+        // Save to booth leaderboard
+        const entryId = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        state.lastSavedEntryId = entryId;
+        const lb = loadLeaderboard();
+        lb.push({
+          id: entryId,
+          name: state.playerName,
+          score: state.score,
+          rounds: state.roundsCleared,
+          optimals: state.optimalPacks,
+          eff: avgEff,
+          ts: Date.now()
+        });
+        lb.sort((a, b) => b.score - a.score || b.optimals - a.optimals || b.eff - a.eff);
+        const top10 = lb.slice(0, 10);
+        saveLeaderboard(top10);
+
+        // Populate Game Over modal
+        el.goRankText.textContent = getPlayerRankTitle(state.score, state.optimalPacks);
+        el.goScore.textContent = state.score;
+        el.goRounds.textContent = state.roundsCleared;
+        el.goOptimals.textContent = state.optimalPacks;
+        el.goEff.textContent = `${avgEff}%`;
+
+        renderLeaderboard(top10);
+        SoundFX.gameOver();
+        if (state.score >= 200) Confetti.burst(95);
+
+        closeAllModals();
+        openModal(el.modalGameOver);
+      }
+
+      function renderLeaderboard(entries) {
+        if (!entries.length) {
+          el.lbList.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-light); font-weight:700;">No scores yet — be the first Open Day champion!</div>`;
+          return;
+        }
+
+        const medals = ["🥇", "🥈", "🥉"];
+        el.lbList.innerHTML = entries.map((item, idx) => {
+          const isMe = item.id === state.lastSavedEntryId;
+          const rankLabel = idx < 3 ? medals[idx] : `#${idx + 1}`;
+          return `
+            <div class="lb-row ${isMe ? "highlight" : ""}">
+              <div class="lb-rank">${rankLabel}</div>
+              <div class="lb-name">${escapeHtml(item.name)} ${isMe ? "<span style='color:var(--primary); font-size:0.72rem;'>(You!)</span>" : ""}</div>
+              <div class="lb-meta">${item.rounds}R • ${item.optimals}★</div>
+              <div class="lb-score">${item.score} pts</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function refreshWelcomeChampion() {
+        el.welcomeDurationText.textContent = formatTime(state.settings.duration);
+        el.btnStartGame.textContent = `🚀 Start ${Math.round(state.settings.duration / 60)}-Minute Game!`;
+        const lb = loadLeaderboard();
+        if (lb.length > 0) {
+          el.welcomeChampion.style.display = "flex";
+          el.championName.textContent = lb[0].name;
+          el.championScore.textContent = `${lb[0].score} pts`;
+        } else {
+          el.welcomeChampion.style.display = "none";
+        }
+      }
+
+      /* ==========================================================
+         RENDERING ENGINE
+         ========================================================== */
+      function renderAll() {
+        renderHUD();
+        renderConveyor();
+        renderBins();
+        renderSubmitBar();
+        renderPythonPanel();
+      }
+
+      function renderHUD() {
+        el.hudScore.textContent = state.score;
+        el.hudStreak.textContent = state.streak;
+        el.badgeRound.textContent = `Round ${state.round}`;
+        el.badgeMode.textContent = state.round === 1 ? "Classic Warm-up" : "Random Challenge";
+        el.badgeCap.textContent = `Bin Capacity: ${state.capacity}`;
+
+        const goodsSum = state.goods.reduce((s, it) => s + it.weight, 0);
+        el.statLen.textContent = state.goods.length;
+        el.statSum.textContent = goodsSum;
+
+        const usedBins = state.bins.filter(b => b.length > 0).length;
+        el.statBinsUsed.textContent = usedBins;
+
+        el.btnUndo.disabled = state.undoStack.length === 0;
+        el.btnSort.disabled = state.goods.length <= 1;
+
+        if (state.selectedCrate) {
+          const w = getSelectedCrateWeight();
+          el.helperBanner.className = "helper-banner selecting";
+          el.helperBanner.textContent = `✨ Crate [${w}] selected — tap any green Bin to pack it!`;
+        } else if (state.goods.length === 0) {
+          el.helperBanner.className = "helper-banner selecting";
+          el.helperBanner.textContent = "🎉 All crates packed! Click Submit Packing!";
+        } else {
+          el.helperBanner.className = "helper-banner";
+          el.helperBanner.textContent = "Drag a crate into a bin — or tap a crate, then tap a bin!";
+        }
+      }
+
+      function getSelectedCrateWeight() {
+        if (!state.selectedCrate) return null;
+        if (state.selectedCrate.source === "goods") {
+          const found = state.goods.find(g => g.id === state.selectedCrate.id);
+          return found ? found.weight : null;
+        }
+        const bin = state.bins[state.selectedCrate.binIdx];
+        const found = bin ? bin.find(it => it.id === state.selectedCrate.id) : null;
+        return found ? found.weight : null;
+      }
+
+      function renderConveyor() {
+        el.conveyorBelt.innerHTML = "";
+
+        if (state.goods.length === 0) {
+          el.conveyorBelt.innerHTML = `
+            <div class="conveyor-empty">
+              <span>🎉 Conveyor empty! All crates are packed in bins — ready to submit!</span>
+            </div>
+          `;
+          return;
+        }
+
+        state.goods.forEach(item => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "crate";
+          btn.draggable = true;
+          btn.dataset.itemId = item.id;
+          btn.setAttribute("aria-label", `Crate weight ${item.weight}`);
+
+          // Proportional width based on weight so heavier crates look chunkier
+          const widthPx = Math.min(112, Math.max(50, 40 + item.weight * 6.2));
+          btn.style.width = `${widthPx}px`;
+          btn.style.background = getCrateColor(item.weight);
+
+          if (state.selectedCrate && state.selectedCrate.source === "goods" && state.selectedCrate.id === item.id) {
+            btn.classList.add("selected");
+          }
+
+          btn.innerHTML = `
+            <span class="crate-weight">${item.weight}</span>
+            <span class="crate-unit">kg</span>
+          `;
+
+          // Tap / Click to select
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (state.phase !== "playing") return;
+            if (state.selectedCrate && state.selectedCrate.source === "goods" && state.selectedCrate.id === item.id) {
+              state.selectedCrate = null;
+            } else {
+              state.selectedCrate = { source: "goods", id: item.id };
+              SoundFX.pick();
+            }
+            renderAll();
+          });
+
+          // HTML5 Drag start
+          btn.addEventListener("dragstart", (e) => {
+            state.dragPayload = { source: "goods", id: item.id, weight: item.weight };
+            state.selectedCrate = null;
+            btn.classList.add("dragging");
+            SoundFX.pick();
+            e.dataTransfer.effectAllowed = "move";
+            try {
+              e.dataTransfer.setData("text/plain", JSON.stringify(state.dragPayload));
+            } catch (_) {}
+          });
+
+          btn.addEventListener("dragend", () => {
+            btn.classList.remove("dragging");
+            state.dragPayload = null;
+            clearDragHighlights();
+          });
+
+          el.conveyorBelt.appendChild(btn);
+        });
+      }
+
+      function renderBins() {
+        el.binsGrid.innerHTML = "";
+        const selectedWeight = getSelectedCrateWeight();
+
+        state.bins.forEach((bin, binIdx) => {
+          const load = getBinLoad(bin);
+          const rem = state.capacity - load;
+          const pct = Math.min(100, Math.round((load / state.capacity) * 100));
+          const isFull = rem === 0;
+          const isEmpty = bin.length === 0;
+
+          const card = document.createElement("div");
+          card.className = "bin-card";
+          card.dataset.binIdx = binIdx;
+          if (isFull) card.classList.add("full-perfect");
+          if (isEmpty) card.classList.add("empty-bin");
+
+          if (selectedWeight !== null) {
+            if (selectedWeight <= rem) {
+              card.classList.add("valid-target");
+            } else {
+              card.classList.add("cant-fit-target");
+            }
+          }
+
+          card.innerHTML = `
+            <div class="bin-header">
+              <div class="bin-name">
+                <span>Bin #${binIdx + 1}</span>
+                <span class="bin-index-tag">bins[${binIdx}]</span>
+              </div>
+              <span class="bin-load-badge">${load} / ${state.capacity}</span>
+            </div>
+            <div class="bin-meter-track">
+              <div class="bin-meter-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="bin-bay"></div>
+            <div class="bin-footer">
+              ${
+                isFull
+                  ? `<span class="bin-status-full">✨ 100% FULL!</span>`
+                  : `<span>${rem} space left</span>`
+              }
+              <span>${pct}%</span>
+            </div>
+          `;
+
+          const bay = card.querySelector(".bin-bay");
+
+          // Render packed crates proportionally inside vertical bay
+          bin.forEach(item => {
+            const pCrate = document.createElement("div");
+            pCrate.className = "packed-crate";
+            pCrate.draggable = true;
+            pCrate.style.background = getCrateColor(item.weight);
+            // Height proportional to weight / capacity (clamped for legibility)
+            const pctHeight = Math.max(15, (item.weight / state.capacity) * 100);
+            pCrate.style.height = `calc(${pctHeight}% - 3px)`;
+            pCrate.title = `Click to remove crate (${item.weight}) back to conveyor`;
+
+            pCrate.innerHTML = `
+              <span>📦 ${item.weight}</span>
+              <span class="packed-crate-remove">✕</span>
+            `;
+
+            // Clicking a packed crate returns it to goods conveyor
+            pCrate.addEventListener("click", (e) => {
+              e.stopPropagation();
+              unpackItemFromBin(binIdx, item.id);
+            });
+
+            // Allow dragging packed crate to another bin or back to conveyor
+            pCrate.addEventListener("dragstart", (e) => {
+              e.stopPropagation();
+              state.dragPayload = { source: "bin", binIdx, id: item.id, weight: item.weight };
+              state.selectedCrate = null;
+              SoundFX.pick();
+              e.dataTransfer.effectAllowed = "move";
+              try {
+                e.dataTransfer.setData("text/plain", JSON.stringify(state.dragPayload));
+              } catch (_) {}
+            });
+
+            pCrate.addEventListener("dragend", () => {
+              state.dragPayload = null;
+              clearDragHighlights();
+            });
+
+            bay.appendChild(pCrate);
+          });
+
+          // Visual remaining space indicator at top of bin
+          const spaceDiv = document.createElement("div");
+          spaceDiv.className = "bin-bay-space";
+          spaceDiv.textContent = isEmpty ? `Drop here (Max ${state.capacity})` : `${rem} left`;
+          bay.appendChild(spaceDiv);
+
+          // Click bin to drop selected crate
+          card.addEventListener("click", () => {
+            if (state.phase !== "playing" || !state.selectedCrate) return;
+            if (state.selectedCrate.source === "goods") {
+              packGoodsItemIntoBin(state.selectedCrate.id, binIdx);
+            } else if (state.selectedCrate.source === "bin") {
+              moveItemBetweenBins(state.selectedCrate.binIdx, state.selectedCrate.id, binIdx);
+            }
+          });
+
+          // Drag-over & Drop listeners on Bin
+          card.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            card.classList.add("can-drop");
+          });
+
+          card.addEventListener("dragleave", () => {
+            card.classList.remove("can-drop");
+          });
+
+          card.addEventListener("drop", (e) => {
+            e.preventDefault();
+            card.classList.remove("can-drop");
+            let payload = state.dragPayload;
+            if (!payload) {
+              try {
+                payload = JSON.parse(e.dataTransfer.getData("text/plain"));
+              } catch (_) {}
+            }
+            if (!payload) return;
+
+            if (payload.source === "goods") {
+              packGoodsItemIntoBin(payload.id, binIdx);
+            } else if (payload.source === "bin") {
+              moveItemBetweenBins(payload.binIdx, payload.id, binIdx);
+            }
+          });
+
+          el.binsGrid.appendChild(card);
+        });
+
+        // Append "+ New Bin" tile right inside the grid for effortless adding
+        if (state.bins.length < 12) {
+          const addTile = document.createElement("button");
+          addTile.type = "button";
+          addTile.className = "add-bin-tile";
+          addTile.innerHTML = `
+            <div class="add-bin-plus">+</div>
+            <div>Add New Bin</div>
+            <div style="font-size:0.72rem; color:var(--text-light);">bins.append([])</div>
+          `;
+          addTile.addEventListener("click", addNewBin);
+          el.binsGrid.appendChild(addTile);
+        }
+      }
+
+      function clearDragHighlights() {
+        document.querySelectorAll(".bin-card.can-drop").forEach(c => c.classList.remove("can-drop"));
+        el.conveyorBelt.classList.remove("drag-over");
+      }
+
+      function renderSubmitBar() {
+        const left = state.goods.length;
+        const usedBins = state.bins.filter(b => b.length > 0).length;
+
+        if (left === 0) {
+          el.btnSubmit.disabled = false;
+          el.btnSubmit.classList.add("ready");
+          el.btnSubmit.textContent = `🚀 Submit Packing (${usedBins} Bin${usedBins === 1 ? "" : "s"})!`;
+          el.submitSummary.innerHTML =
+            `All crates packed into <strong>${usedBins} bin${usedBins === 1 ? "" : "s"}</strong>! Submit to score points &amp; move on!`;
+        } else {
+          el.btnSubmit.disabled = true;
+          el.btnSubmit.classList.remove("ready");
+          el.btnSubmit.textContent = `📦 Pack all items first (${left} left)`;
+          const minTheory = Math.ceil(
+            state.initialRoundWeights.reduce((s, w) => s + w, 0) / state.capacity
+          );
+          el.submitSummary.innerHTML =
+            `<strong>${left}</strong> crate${left === 1 ? "" : "s"} remaining • Math hint: total weight ÷ ${state.capacity} needs at least <strong>${minTheory}</strong> bins!`;
+        }
+      }
+
+      function renderPythonPanel() {
+        const goodsArr = state.goods.map(g => g.weight);
+        const goodsSum = goodsArr.reduce((s, w) => s + w, 0);
+        const goodsStr = goodsArr.length
+          ? `<span class="py-num">${goodsArr.join('</span>, <span class="py-num">')}</span>`
+          : "";
+
+        const binsFormatted = state.bins
+          .map(b => `[${b.map(it => `<span class="py-num">${it.weight}</span>`).join(", ")}]`)
+          .join(", ");
+
+        el.pyVarsBox.innerHTML = `
+          <div class="py-line">goods = [${goodsStr}]</div>
+          <div class="py-line"><span class="py-fn">len</span>(goods)   <span class="py-com"># -&gt;</span> <span class="py-num">${goodsArr.length}</span></div>
+          <div class="py-line"><span class="py-fn">sum</span>(goods)   <span class="py-com"># -&gt;</span> <span class="py-num">${goodsSum}</span></div>
+          <div class="py-line">capacity = <span class="py-num">${state.capacity}</span></div>
+          <div class="py-line">bins = [${binsFormatted}]</div>
+        `;
+
+        el.pyActionCount.textContent = `${state.totalPythonOps} ops`;
+        el.pyLogList.innerHTML = state.pythonLogs
+          .map((entry, idx) => `<div class="py-log-entry ${idx === 0 ? "latest" : ""}">${entry}</div>`)
+          .join("");
+      }
+
+      /* ==========================================================
+         MODALS & SETTINGS HANDLERS
+         ========================================================== */
+      function openModal(modalEl) {
+        modalEl.classList.add("open");
+      }
+
+      function closeAllModals() {
+        [el.modalWelcome, el.modalRoundResult, el.modalGameOver, el.modalSettings].forEach(m =>
+          m.classList.remove("open")
+        );
+      }
+
+      function openSettingsModal() {
+        state.pausedForSettings = true;
+        state.confirmClearLb = false;
+        el.btnClearLb.textContent = "🗑️ Clear Booth Leaderboard";
+        el.clearLbStatus.textContent = "";
+
+        el.setDuration.value = String(state.settings.duration);
+        el.setCapacity.value = String(state.settings.capacityMode);
+        el.setMin.value = state.settings.randMin;
+        el.setMax.value = state.settings.randMax;
+        el.setRequired.value = state.settings.required;
+        updateSettingsSoundBtn();
+        updateSettingsFormulaPreview();
+
+        openModal(el.modalSettings);
+      }
+
+      function closeSettingsModal() {
+        el.modalSettings.classList.remove("open");
+        state.pausedForSettings = false;
+      }
+
+      function updateSettingsSoundBtn() {
+        el.setSoundToggle.textContent = state.settings.sound ? "🔊 ON" : "🔇 OFF";
+        el.soundIcon.textContent = state.settings.sound ? "🔊" : "🔇";
+      }
+
+      function updateSettingsFormulaPreview() {
+        const mn = Math.max(1, Math.min(10, parseInt(el.setMin.value, 10) || 3));
+        const mx = Math.max(mn, Math.min(15, parseInt(el.setMax.value, 10) || 10));
+        const req = Math.max(5, Math.min(15, parseInt(el.setRequired.value, 10) || 10));
+        el.settingsNote.innerHTML =
+          `Python Round 2+ formula: <code>[random.randint(${mn}, ${mx}) for _ in range(${req})]</code>`;
+      }
+
+      function applySettings() {
+        let mn = Math.max(1, Math.min(10, parseInt(el.setMin.value, 10) || 3));
+        let mx = Math.max(2, Math.min(15, parseInt(el.setMax.value, 10) || 10));
+        if (mn > mx) [mn, mx] = [mx, mn];
+        const req = Math.max(5, Math.min(15, parseInt(el.setRequired.value, 10) || 10));
+        const dur = parseInt(el.setDuration.value, 10) || 120;
+        const capMode = el.setCapacity.value;
+
+        state.settings.duration = dur;
+        state.settings.capacityMode = capMode;
+        state.settings.randMin = mn;
+        state.settings.randMax = mx;
+        state.settings.required = req;
+
+        saveSettings(state.settings);
+        refreshWelcomeChampion();
+
+        if (state.phase === "welcome") {
+          state.timeLeft = dur;
+          updateTimerHUD();
+        }
+        closeSettingsModal();
+      }
+
+      /* ==========================================================
+         EVENT LISTENERS & KEYBOARD SHORTCUTS
+         ========================================================== */
+      // Allow dragging packed crates back onto conveyor belt to unpack
+      el.conveyorBelt.addEventListener("dragover", (e) => {
+        if (state.dragPayload && state.dragPayload.source === "bin") {
+          e.preventDefault();
+          el.conveyorBelt.classList.add("drag-over");
+        }
+      });
+
+      el.conveyorBelt.addEventListener("dragleave", () => {
+        el.conveyorBelt.classList.remove("drag-over");
+      });
+
+      el.conveyorBelt.addEventListener("drop", (e) => {
+        e.preventDefault();
+        el.conveyorBelt.classList.remove("drag-over");
+        if (state.dragPayload && state.dragPayload.source === "bin") {
+          unpackItemFromBin(state.dragPayload.binIdx, state.dragPayload.id);
+        }
+      });
+
+      // Topbar Controls
+      el.btnTogglePython.addEventListener("click", () => {
+        state.pythonVisible = !state.pythonVisible;
+        el.workspace.classList.toggle("python-collapsed", !state.pythonVisible);
+        el.btnTogglePython.classList.toggle("active", state.pythonVisible);
+      });
+
+      el.btnToggleSound.addEventListener("click", () => {
+        state.settings.sound = !state.settings.sound;
+        saveSettings(state.settings);
+        updateSettingsSoundBtn();
+        if (state.settings.sound) SoundFX.pick();
+      });
+
+      el.btnOpenSettings.addEventListener("click", openSettingsModal);
+
+      // Game Action Buttons
+      el.btnSort.addEventListener("click", sortGoodsDescending);
+      el.btnUndo.addEventListener("click", undoLastAction);
+      el.btnResetRound.addEventListener("click", resetCurrentRound);
+      el.btnAddBin.addEventListener("click", addNewBin);
+      el.btnSubmit.addEventListener("click", submitRound);
+
+      // Welcome Modal
+      el.btnStartGame.addEventListener("click", () => startGame(false));
+      el.playerNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") startGame(false);
+      });
+
+      // Round Result Modal
+      el.btnNextRound.addEventListener("click", proceedToNextRound);
+
+      // Game Over Modal
+      el.btnReplaySame.addEventListener("click", () => startGame(true));
+      el.btnNextVisitor.addEventListener("click", () => {
+        closeAllModals();
+        state.phase = "welcome";
+        el.playerNameInput.value = "";
+        state.timeLeft = state.settings.duration;
+        updateTimerHUD();
+        refreshWelcomeChampion();
+        openModal(el.modalWelcome);
+        setTimeout(() => el.playerNameInput.focus(), 120);
+      });
+
+      // Settings Modal
+      [el.setMin, el.setMax, el.setRequired].forEach(inp =>
+        inp.addEventListener("input", updateSettingsFormulaPreview)
+      );
+
+      el.setSoundToggle.addEventListener("click", () => {
+        state.settings.sound = !state.settings.sound;
+        saveSettings(state.settings);
+        updateSettingsSoundBtn();
+        if (state.settings.sound) SoundFX.pick();
+      });
+
+      // Two-step safe inline clear (no browser confirm() dialog)
+      el.btnClearLb.addEventListener("click", () => {
+        if (!state.confirmClearLb) {
+          state.confirmClearLb = true;
+          el.btnClearLb.textContent = "⚠️ Click Again to Confirm Clear";
+          el.clearLbStatus.textContent = "Are you sure?";
+          return;
+        }
+        saveLeaderboard([]);
+        state.confirmClearLb = false;
+        el.btnClearLb.textContent = "🗑️ Clear Booth Leaderboard";
+        el.clearLbStatus.textContent = "✅ Leaderboard cleared!";
+        refreshWelcomeChampion();
+      });
+
+      el.btnCancelSettings.addEventListener("click", closeSettingsModal);
+      el.btnSaveSettings.addEventListener("click", applySettings);
+
+      // Keyboard Shortcuts for snappy play
+      document.addEventListener("keydown", (e) => {
+        if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+          return;
+        }
+        if (e.key === "Escape") {
+          if (el.modalSettings.classList.contains("open")) {
+            closeSettingsModal();
+          } else if (state.selectedCrate) {
+            state.selectedCrate = null;
+            renderAll();
+          }
+        } else if (e.key === "Enter" || e.key === " ") {
+          if (state.phase === "round_result") {
+            e.preventDefault();
+            proceedToNextRound();
+          } else if (state.phase === "playing" && state.goods.length === 0 && e.key === "Enter") {
+            e.preventDefault();
+            submitRound();
+          }
+        } else if ((e.key === "s" || e.key === "S") && state.phase === "playing") {
+          sortGoodsDescending();
+        } else if ((e.key === "z" || e.key === "Z") && state.phase === "playing") {
+          undoLastAction();
+        }
+      });
+
+      /* ==========================================================
+         INITIAL BOOTSTRAP
+         ========================================================== */
+      function init() {
+        state.timeLeft = state.settings.duration;
+        updateTimerHUD();
+        updateSettingsSoundBtn();
+        refreshWelcomeChampion();
+
+        // Pre-populate board behind welcome screen so visitors see the colorful crates right away
+        setupRound(1);
+        state.phase = "welcome";
+      }
+
+      window.addEventListener("load", init);
+    })();
+  </script>
+</body>
+</html>
